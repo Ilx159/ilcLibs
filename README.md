@@ -37,6 +37,10 @@ libs/
 
 These are the **standard patterns** used across all ILC libraries. Contributors must follow them.
 
+Use your ideas to make simple and performant code!
+
+KISS.
+
 ### 1. Header-only with `IMPLEMENTATION` guard
 
 Every library is a single `.h` file. Declarations are always visible; implementations are gated by a define:
@@ -109,8 +113,7 @@ The caller sees the full struct definition.
 ### 7. Manual memory management
 
 - `malloc` / `realloc` / `free` used directly
-- Array growth: doubles capacity when full (`capacity == 0 ? 1 : capacity * 2`)
-- Strings and paths: `strdup`, manual `malloc` copies
+- Dont use stack memory, only if it's necessary
 
 ### 8. POSIX-only (Linux)
 
@@ -124,21 +127,45 @@ Simple helpers (`clamp`, `abs`) use `static inline`.
 
 ---
 
-## Current Inconsistencies (to fix)
+## Testing
 
-These were identified during a code review and should be corrected in future commits:
+Every library must have tests. Tests live in `tests/` and use the `ilcTest.h` lib to make they.
 
-1. **`ilcFile.h`** — `#ifdef ILCFILE_IMPLEMENTATION` is commented out; implementation is **always** included regardless of the define.
+### Running
 
-2. **`ilcToml.h`** — Same issue: `// #ifdef ILCTOML_IMPLEMENTATION` is commented out.
+```sh
+cd tests
+./run_tests.sh
+```
 
-3. **`ilcString.h`** — Line 153 has a commented `// #endif` that should be removed; the real `#endif` is on line 154.
+### Writing
 
-4. **`ilcMath.h`** — Declares `ilcMathInit(void)` but implements `math_init(void)` (missing `ilc` prefix). Callers get an implicit declaration warning and linking fails.
+Define `ILCXXX_IMPLEMENTATION` before including, then write test functions with `test(name)` and register them in `main()` with `runTest(name)`:
 
-5. **`ilcArena.h`** — Uses `assert()` but does not `#include <assert.h>`.
+```c
+#define ILCSTRING_IMPLEMENTATION
+#include "ilcTest.h"
+#include "ilcString.h"
 
-6. **`ilcFile.h`** — Line 132: `fopen(dest, "wb")` should use `new_path` instead of `dest` (the renamed path when a conflict exists).
+test(string_new_free) {
+    str_t s = strNew("hello");
+    assertStrEq(s.data, "hello");
+    strFree(&s);
+    assertNull(s.data);
+}
+
+int main() {
+    runTest(string_new_free);
+    testSummary();
+    return _tFailed > 0 ? 1 : 0;
+}
+```
+
+Compile with all needed library include paths:
+```sh
+gcc -I../libs/ilcTest -I../libs/ilcTypes -I../libs/ilcString test_ilcString.c
+```
+
 
 ---
 
