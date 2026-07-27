@@ -1,6 +1,7 @@
 #ifndef ILCMATH_H
 
 #include "ilcTypes.h"
+#include <math.h>
 #define SIN_LENGTH 360
 #define PI (355.0f/113.0f)
 
@@ -32,19 +33,21 @@ void interpolate(vec2i vec1, vec2i vec2, i32 *x, i32 size);
 
 static float sin_lut[SIN_LENGTH];
 
-void math_init(void){
+void ilcMathInit(void){
   for(int i = 0; i < SIN_LENGTH; i++)
   sin_lut[i] = sin(((float)i*PI)/180);
 }
 
-float ilcSin(u16 a){
+float ilcSin(i32 a){
   a = a % 360;
+  if(a < 0) a += 360;
   return sin_lut[a];
 }
 
-float ilcCos(u16 a){
+float ilcCos(i32 a){
   a += 90;
-  a = a % 360;  
+  a = a % 360;
+  if(a < 0) a += 360;
   return sin_lut[a];
 }
 

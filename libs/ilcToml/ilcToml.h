@@ -32,29 +32,18 @@ void freeChunk(tomlChunk_t *chunk);
 char *chunkGet(tomlChunk_t *chunk, char *key);
 void tomlClose(toml_t *toml);
 
-// #ifdef ILCTOML_IMPLEMENTATION
-
-void _strip(char *str, char c) {
-    size_t j = 0;
-
-    for (size_t i = 0; str[i] != '\0'; i++) {
-        if (str[i] != c) {
-            str[j] = str[i];
-            j++;
-        }
-    }
-    str[j] = '\0';
-}
+#ifdef ILCTOML_IMPLEMENTATION
 
 void _trim(char *str) {
-    if(strlen(str) == 0) return;
+    if (strlen(str) == 0)
+        return;
     size_t start = 0, end = strlen(str) - 1;
 
-    while (isspace(str[start])) {
+    while (isspace((unsigned char)str[start])) {
         start++;
     }
 
-    while (end > start && isspace(str[end])) {
+    while (end > start && isspace((unsigned char)str[end])) {
         end--;
     }
 
@@ -84,10 +73,19 @@ toml_t tomlOpen(const char *path) {
     rewind(f);
 
     char *buffer = (char *)malloc(fileSize + 1);
-    fread(buffer, fileSize, 1, f);
+    if (buffer == NULL)
+        return (toml_t){0};
+    if (fread(buffer, fileSize, 1, f) == 0) {
+        free(buffer);
+        return (toml_t){0};
+    }
     size_t numLines = 1;
     buffer[fileSize] = '\0';
-    size_t *startLine = (size_t *)malloc(sizeof(size_t) * fileSize / 4);
+    size_t *startLine = (size_t *)malloc(sizeof(size_t) * (fileSize + 1));
+    if (startLine == NULL) {
+        free(buffer);
+        return (toml_t){0};
+    }
     startLine[0] = 0;
     for (size_t i = 0; buffer[i] != '\0'; i++) {
         if (buffer[i] == '\n') {
@@ -97,28 +95,24 @@ toml_t tomlOpen(const char *path) {
         }
     }
 
-    toml.tomlChunks = (tomlChunk_t *)malloc(sizeof(tomlChunk_t));
-    //   u8 inChunk = 0;
-    char keyBuffer[4096];
-    char valueBuffer[4096];
+    toml.tomlChunks = NULL;
 
     for (size_t i = 0; i < numLines; i++) {
         char *line = &buffer[startLine[i]];
         _trim(line);
 
-        //--------------------
-
         if (line[0] == '[') {
             line[strlen(line) - 1] = 0;
-            toml.tomlChunks[toml.numChunks].tomlChunkName = strdup(&line[1]);
             toml.numChunks++;
-            toml.tomlChunks = (tomlChunk_t *)realloc(
-                toml.tomlChunks, (toml.numChunks) * sizeof(tomlChunk_t));
+            tomlChunk_t *newChunks = (tomlChunk_t *)realloc(
+                toml.tomlChunks, toml.numChunks * sizeof(tomlChunk_t));
+            if (newChunks == NULL)
+                return (toml_t){0};
+            toml.tomlChunks = newChunks;
+            toml.tomlChunks[toml.numChunks - 1].tomlChunkName = strdup(&line[1]);
             toml.tomlChunks[toml.numChunks - 1].Line =
                 (tomlLine_t *)malloc(sizeof(tomlLine_t));
             toml.tomlChunks[toml.numChunks - 1].numLines = 0;
-
-            //--------------------
 
         } else if ((strchr(line, '=') != NULL) && toml.numChunks != 0) {
             char *Tpointer = strchr(line, '=');
@@ -130,10 +124,13 @@ toml_t tomlOpen(const char *path) {
                 .Line[toml.tomlChunks[toml.numChunks - 1].numLines]
                 .value = strdup(Tpointer + 1);
             toml.tomlChunks[toml.numChunks - 1].numLines++;
-            toml.tomlChunks[toml.numChunks - 1].Line = (tomlLine_t *)realloc(
+            tomlLine_t *newLines = (tomlLine_t *)realloc(
                 toml.tomlChunks[toml.numChunks - 1].Line,
                 sizeof(tomlLine_t) *
                     (toml.tomlChunks[toml.numChunks - 1].numLines + 1));
+            if (newLines == NULL)
+                return (toml_t){0};
+            toml.tomlChunks[toml.numChunks - 1].Line = newLines;
         }
     }
     fclose(f);

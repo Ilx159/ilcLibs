@@ -2,6 +2,8 @@
 #define ILCARENA_H
 
 #include "ilcTypes.h"
+#include <assert.h>
+#include <stdlib.h>
 #include <string.h>
 
 typedef struct {
