@@ -104,7 +104,7 @@ void fileRename(char *path, char *name) {
     size_t index = tmp - path;
     char *newPath = (char *)malloc(strlen(path) + 1);
     memcpy(newPath, path, strlen(path) + 1);
-    newPath = (char *)realloc(newPath, index + strlen(name) + 1);
+    newPath = (char *)realloc(newPath, index + strlen(name) + 1);de
     memcpy(&newPath[index + 1], name, strlen(name));
     newPath[index + 1 + strlen(name)] = 0;
     rename(path, newPath);
