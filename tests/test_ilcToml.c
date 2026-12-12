@@ -97,12 +97,55 @@ test(toml_multiline) {
   unlink(path);
 }
 
+test(toml_empty_file) {
+  const char *path = "/tmp/ilc_test_empty.toml";
+  FILE *f = fopen(path, "w");
+  fclose(f);
+
+  toml_t toml = tomlOpen(path);
+  assertEq(toml.numChunks, (size_t)0);
+  tomlClose(&toml);
+  unlink(path);
+}
+
+test(toml_key_before_section) {
+  const char *path = "/tmp/ilc_test_orphan.toml";
+  FILE *f = fopen(path, "w");
+  fprintf(f, "orphan=1\n[sec]\nk=2\n");
+  fclose(f);
+
+  toml_t toml = tomlOpen(path);
+  assertEq(toml.numChunks, (size_t)1); // orphan line is ignored
+  assertStrEq(tomlGet(&toml, "sec", "k"), "2");
+  assertNull(tomlGet(&toml, "sec", "orphan"));
+  tomlClose(&toml);
+  unlink(path);
+}
+
+test(toml_section_no_lines) {
+  const char *path = "/tmp/ilc_test_onlysec.toml";
+  FILE *f = fopen(path, "w");
+  fprintf(f, "[only]\n");
+  fclose(f);
+
+  toml_t toml = tomlOpen(path);
+  assertEq(toml.numChunks, (size_t)1);
+  tomlChunk_t chunk = tomlGetChunk(&toml, "only");
+  assertEq(chunk.numLines, (size_t)0);
+  assertNull(chunkGet(&chunk, "any"));
+  tomlClose(&toml);
+  unlink(path);
+}
+
 int main() {
   runTest(toml_parse);
   runTest(toml_get_chunk);
   runTest(toml_missing_key);
   runTest(toml_missing_chunk);
   runTest(toml_multiline);
+  runTest(toml_empty_file);
+  runTest(toml_key_before_section);
+  runTest(toml_section_no_lines);
   testSummary();
   return _tFailed > 0 ? 1 : 0;
 }

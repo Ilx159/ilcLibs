@@ -38,7 +38,7 @@ XDATA_TYPES
 #undef X
 u8 fileExists(const char *path);
 void fileDelete(const char *path);
-void fileRename(char *path, char *name);
+u8 fileRename(char *path, char *name);
 void fileMove(const char *origin, const char *dest);
 fileInfo_t fileCopy(fileInfo_t fileI, char *dest);
 
@@ -49,7 +49,7 @@ fileInfo_t fileOpen(char *path, char *mode) {
 
     fileI.file = fopen(path, mode);
     if (fileI.file == NULL) {
-        exit(EXIT_FAILURE);
+        return (fileInfo_t){0};
     }
     fseek(fileI.file, 0, SEEK_END);
     fileI.size = ftell(fileI.file);
@@ -85,11 +85,11 @@ void fileClose(fileInfo_t *fileI) {
     type *name##FileRead(fileInfo_t *fileI) {                                  \
         type *buffer = (type *)malloc(fileI->size);                            \
         if (buffer == NULL)                                                    \
-            exit(EXIT_FAILURE);                                                \
+            return 0;                                                \
         if (fread(buffer, num_bytes, fileI->size / num_bytes, fileI->file))    \
             return buffer;                                                     \
         else                                                                   \
-            exit(EXIT_FAILURE);                                                \
+            return 0;                                                \
     }                                                                          \
     void name##FileWrite(fileInfo_t *fileI, const type *data, size_t length) { \
         fwrite(data, num_bytes, length, fileI->file);                           \
@@ -99,16 +99,18 @@ XDATA_TYPES
 
 void fileDelete(const char *path) { unlink(path); }
 
-void fileRename(char *path, char *name) {
+u8 fileRename(char *path, char *name) {
     char *tmp = strrchr(path, '/');
+    if(tmp == NULL) return 0;
     size_t index = tmp - path;
     char *newPath = (char *)malloc(strlen(path) + 1);
     memcpy(newPath, path, strlen(path) + 1);
-    newPath = (char *)realloc(newPath, index + strlen(name) + 1);
+    newPath = (char *)realloc(newPath, index + strlen(name) + 2);
     memcpy(&newPath[index + 1], name, strlen(name));
-    newPath[index + 1 + strlen(name)] = 0;
+    newPath[index + strlen(name) + 1] = 0;
     rename(path, newPath);
     free(newPath);
+    return 1;
 }
 
 void fileMove(const char *origin, const char *dest) { rename(origin, dest); }
@@ -116,9 +118,10 @@ void fileMove(const char *origin, const char *dest) { rename(origin, dest); }
 // you can rename the file here when coping!!!
 fileInfo_t fileCopy(fileInfo_t fileI, char *dest) {
     char *new_path = (char *)malloc(strlen(dest) + 2);
+    if(new_path == NULL) return (fileInfo_t){0};
     FILE *test_file = fopen(dest, "r");
     if (test_file !=
-        NULL) { // if a file with the smae name exist, now edits the name adding
+        NULL) { // if a file with the same name exist, now edits the name adding
                 // a zero in the end, but in the future this will return an
                 // fileInfo_t with NULL vars and with an ERROR signal.
         fclose(test_file);
@@ -127,14 +130,16 @@ fileInfo_t fileCopy(fileInfo_t fileI, char *dest) {
         new_path[strlen(dest) + 1] = 0;
     } else {
         free(new_path);
-        new_path = dest;
+        new_path = strdup(dest);
     }
 
     fileInfo_t new_file = {.file = fopen(new_path, "wb")};
-    new_file.ext = strdup(fileI.ext);
+    new_file.ext = (fileI.ext != NULL) ? strdup(fileI.ext) : strdup("");
     new_file.path = new_path;
     new_file.name = strdup(fileI.name);
-    // resolver com memcpy dps
+    new_file.size = fileI.size;
+    // resolve with memcpy later
+    rewind(fileI.file);
     u8 *tmp = u8FileRead(&fileI);
     u8FileWrite(&new_file, tmp, fileI.size);
     free(tmp);

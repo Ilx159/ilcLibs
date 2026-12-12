@@ -10,7 +10,7 @@
 void die(const char *s);
 void rawModeOff();
 void rawModeOn();
-char ilcSInput(); //coloquei ilc antes para não dar conflito com outros sistemas.
+char ilcSInput(); //ilc prefix added to avoid conflicts with other libraries.
 char ilcInput();
 
 #ifdef ILCTERMINALINPUT_IMPLEMENTATION
@@ -51,7 +51,7 @@ char ilcSInput(){
   char key;
 
   if(!ver){
-    printf("raw_mode is disable");
+    printf("raw_mode is disabled\n");
     return -1;
   }
   if(read(STDIN_FILENO, &key, 1) == -1 && errno !=EAGAIN) die("read");

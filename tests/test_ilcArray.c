@@ -191,6 +191,35 @@ test(array_char_type) {
   cArrFree(&arr);
 }
 
+test(array_pop_empty) {
+  u8Arr_t arr = u8ArrNew(NULL, 0);
+  assertEq(u8ArrPop(&arr), 0);
+  assertEq(arr.length, (size_t)0);
+  u8ArrFree(&arr);
+}
+
+test(array_insert_end_and_remove_last) {
+  u8Arr_t arr = u8ArrNew(NULL, 0);
+  u8ArrPush(&arr, 1);
+  u8ArrInsert(&arr, 1, 2); // index == length → append
+  assertEq(arr.length, (size_t)2);
+  assertEq(arr.data[1], 2);
+  u8ArrRemove(&arr, 1); // remove last
+  assertEq(arr.length, (size_t)1);
+  assertEq(arr.data[0], 1);
+  u8ArrFree(&arr);
+}
+
+test(array_growth) {
+  u8Arr_t arr = u8ArrNew(NULL, 0);
+  for (int i = 0; i < 100; i++)
+    u8ArrPush(&arr, (u8)i);
+  assertEq(arr.length, (size_t)100);
+  assertTrue(arr.capacity >= 100);
+  assertEq(arr.data[99], 99);
+  u8ArrFree(&arr);
+}
+
 int main() {
   runTest(array_new_free);
   runTest(array_push_pop);
@@ -208,6 +237,9 @@ int main() {
   runTest(array_int_types);
   runTest(array_float_types);
   runTest(array_char_type);
+  runTest(array_pop_empty);
+  runTest(array_insert_end_and_remove_last);
+  runTest(array_growth);
   testSummary();
   return _tFailed > 0 ? 1 : 0;
 }

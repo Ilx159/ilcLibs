@@ -117,6 +117,61 @@ test(file_copy) {
   fileDelete(src);
 }
 
+test(file_copy_collision) {
+  const char *src = "/tmp/ilc_col_src.txt";
+  const char *dst = "/tmp/ilc_col_dst.txt";
+  const char *dst0 = "/tmp/ilc_col_dst.txt0";
+  FILE *f = fopen(src, "w");
+  fprintf(f, "collision");
+  fclose(f);
+  f = fopen(dst, "w"); // destination already exists
+  fclose(f);
+  fileDelete(dst0);
+
+  fileInfo_t sfi = fileOpen((char*)src, "rb");
+  fileInfo_t dfi = fileCopy(sfi, (char*)dst);
+  assertNotNull(dfi.path);
+  assertStrEq(dfi.path, dst0); // gets the "0" suffix
+  assertTrue(fileExists(dst0));
+  assertEq(dfi.size, (size_t)9);
+  fileClose(&dfi);
+  free(dfi.path); // always heap-owned since the strdup fix
+  fileClose(&sfi);
+
+  fileDelete(src);
+  fileDelete(dst);
+  fileDelete(dst0);
+}
+
+test(file_copy_no_ext) {
+  const char *src = "/tmp/ilc_ne_src";
+  const char *dst = "/tmp/ilc_ne_dst";
+  FILE *f = fopen(src, "wb");
+  fwrite("abc", 1, 3, f);
+  fclose(f);
+  fileDelete(dst);
+
+  fileInfo_t sfi = fileOpen((char*)src, "rb");
+  assertNull(sfi.ext);
+  fileInfo_t dfi = fileCopy(sfi, (char*)dst);
+  assertNotNull(dfi.file);
+  assertNotNull(dfi.ext); // strdup(""), free() in fileClose must not crash
+  assertStrEq(dfi.ext, "");
+  assertEq(dfi.size, (size_t)3);
+  fileClose(&dfi);
+  free(dfi.path);
+  fileClose(&sfi);
+  assertTrue(fileExists(dst));
+
+  fileDelete(src);
+  fileDelete(dst);
+}
+
+test(file_rename_no_slash) {
+  char path[] = "ilc_fake_name.txt"; // no '/' → must refuse, return 0
+  assertEq(fileRename(path, "other.txt"), 0);
+}
+
 int main() {
   runTest(file_exists);
   runTest(file_create_delete);
@@ -125,6 +180,9 @@ int main() {
   runTest(file_open_close);
   runTest(file_read);
   runTest(file_copy);
+  runTest(file_copy_collision);
+  runTest(file_copy_no_ext);
+  runTest(file_rename_no_slash);
   testSummary();
   return _tFailed > 0 ? 1 : 0;
 }

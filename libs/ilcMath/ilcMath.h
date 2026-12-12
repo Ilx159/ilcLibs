@@ -1,4 +1,5 @@
 #ifndef ILCMATH_H
+#define ILCMATH_H
 
 #include "ilcTypes.h"
 #include <math.h>

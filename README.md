@@ -27,6 +27,8 @@ libs/
 │   └── ilcTerminalInput.h
 ├── ilcToml/               TOML parser
 │   └── ilcToml.h
+├── ilcList/               Singly linked list for custom structs (X-Macro)
+│   └── ilcList.h
 └── ilcTest/               Test macro (ILC_TEST_RUN)
     └── ilcTest.h
 ```
@@ -74,6 +76,9 @@ Used where the same logic must be repeated for multiple types:
 |---|---|---|
 | `ilcArray.h` | `XARR_TYPES` | `u8Arr_t`, `i32Arr_t` ... with 11 functions each |
 | `ilcFile.h` | `XDATA_TYPES` | `u8FileRead`, `i32FileWrite` ... for each primitive type |
+| `ilcStack.h` | `XSTACK_TYPES` | `i32Stack_t`, `personStack_t` ... with 6 functions each |
+| `ilcQueue.h` | `XQUEUE_TYPES` | `i32Queue_t`, `personQueue_t` ... with 7 functions each |
+| `ilcList.h` | `XLIST_TYPES` | `i32List_t`, `personList_t` ... with 11 functions each |
 
 Pattern: `#define X(...)` → expand macro → `#undef X`
 

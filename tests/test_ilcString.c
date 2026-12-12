@@ -98,6 +98,41 @@ test(string_find) {
   strFree(&s);
 }
 
+test(string_end_with) {
+  str_t s = strNew("hello world");
+  assertTrue(strEndWith(&s, "world"));
+  assertTrue(!strEndWith(&s, "hello"));
+  assertTrue(!strEndWith(&s, "xyz"));
+  strFree(&s);
+
+  str_t t = strNew("ab");
+  assertTrue(!strEndWith(&t, "abc")); // dest longer than str
+  strFree(&t);
+}
+
+test(string_split_edge) {
+  str_t s = strNew("a,,b,");
+  size_t count;
+  str_t *parts = strSplit(&s, ',', &count);
+  assertEq(count, (size_t)4);
+  assertStrEq(parts[0].data, "a");
+  assertStrEq(parts[1].data, "");
+  assertStrEq(parts[2].data, "b");
+  assertStrEq(parts[3].data, "");
+  for (size_t i = 0; i < count; i++)
+    strFree(&parts[i]);
+  free(parts);
+  strFree(&s);
+}
+
+test(string_trim_all_spaces) {
+  str_t s = strNew("   ");
+  strTrim(&s);
+  assertEq(s.length, (size_t)0);
+  assertStrEq(s.data, "");
+  strFree(&s);
+}
+
 int main() {
   runTest(string_new_free);
   runTest(string_copy);
@@ -109,6 +144,9 @@ int main() {
   runTest(string_contains);
   runTest(string_start_with);
   runTest(string_find);
+  runTest(string_end_with);
+  runTest(string_split_edge);
+  runTest(string_trim_all_spaces);
   testSummary();
   return _tFailed > 0 ? 1 : 0;
 }

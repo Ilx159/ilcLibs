@@ -19,8 +19,8 @@ typedef struct {
 } dirInfo_t;
 
 typedef struct {
-    char **itensPaths;
-    size_t numItens;
+    char **itemPaths;
+    size_t numItems;
 } pathsList_t;
 
 u8 dirExists(const char *path);
@@ -80,15 +80,15 @@ pathsList_t dirList(const char *path, u8 showHidden) {
 
     struct dirent *entry;
     DIR *dp;
-    pathsList_t archives;
-    archives.itensPaths = NULL;
-    archives.numItens = 0;
+    pathsList_t files;
+    files.itemPaths = NULL;
+    files.numItems = 0;
     dp = opendir(path);
     if (dp == NULL) {
         perror("opendir");
         return (pathsList_t){
-            .numItens = 0,
-            .itensPaths = NULL,
+            .numItems = 0,
+            .itemPaths = NULL,
         };
     }
 
@@ -98,46 +98,47 @@ pathsList_t dirList(const char *path, u8 showHidden) {
         if (showHidden == DONT_SHOW_HIDDEN && entry->d_name[0] == '.')
             continue;
         char** Tp = (char **)realloc(
-            archives.itensPaths, (++archives.numItens) * sizeof(char *));
+            files.itemPaths, (++files.numItems) * sizeof(char *));
         if(Tp != NULL)
-          archives.itensPaths = Tp;
-        archives.itensPaths[archives.numItens - 1] =
+          files.itemPaths = Tp;
+        files.itemPaths[files.numItems - 1] =
             pathAppend(path, entry->d_name);
     }
     closedir(dp);
 
-    return archives;
+    return files;
 }
 
 void freePathsList(pathsList_t *list) {
-    for (size_t i = 0; i < list->numItens; i++) {
-        free(list->itensPaths[i]);
-        list->itensPaths[i] = NULL;
+    for (size_t i = 0; i < list->numItems; i++) {
+        free(list->itemPaths[i]);
+        list->itemPaths[i] = NULL;
     }
-    free(list->itensPaths);
-    list->itensPaths = NULL;
-    list->numItens = 0;
+    free(list->itemPaths);
+    list->itemPaths = NULL;
+    list->numItems = 0;
 }
 
 char *dirGetCurrent() { return getcwd(NULL, 0); }
 
-pathsList_t dirListRecursive(const char *path, u8 showHidden) {
+pathsList_t dirListRecursive(const char *path, u8 showHidden) { //rever lógica
+  if(!dirExists(path)) return (pathsList_t){0}; 
     pathsList_t list = dirList(path, showHidden);
     size_t step = 0;
-    while (step < list.numItens) {
-        if (dirIsFile(list.itensPaths[step])) {
+    while (step < list.numItems) {
+        if (dirIsFile(list.itemPaths[step])) {
             step++;
             continue;
         }
-        if (dirExists(list.itensPaths[step])) {
-            pathsList_t temp = dirList(list.itensPaths[step], showHidden);
-            size_t newTotal = list.numItens + temp.numItens;
-            char ** Tp = (char **)realloc(list.itensPaths, sizeof(char *) * newTotal);
+        if (dirExists(list.itemPaths[step])) {
+            pathsList_t temp = dirList(list.itemPaths[step], showHidden);
+            size_t newTotal = list.numItems + temp.numItems;
+            char ** Tp = (char **)realloc(list.itemPaths, sizeof(char *) * newTotal);
             if(Tp != NULL)
-              list.itensPaths = Tp;
-            for (size_t i = list.numItens, j = 0;
-                 list.numItens < (i + temp.numItens); list.numItens++, j++) {
-                list.itensPaths[list.numItens] = strdup(temp.itensPaths[j]);
+              list.itemPaths = Tp;
+            for (size_t i = list.numItems, j = 0;
+                 list.numItems < (i + temp.numItems); list.numItems++, j++) {
+                list.itemPaths[list.numItems] = strdup(temp.itemPaths[j]);
             }
             freePathsList(&temp);
             step++;
