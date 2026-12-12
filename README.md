@@ -9,8 +9,7 @@ Ecosystem of header-only C libraries for the ILC package manager.
 ```
 libs/
 ├── ilcTypes/              Type aliases (u8, i32, f64...) and vector structs
-│   ├── ilcTypes.h
-│   └── .clang-format
+│   └── ilcTypes.h
 ├── ilcArray/              Dynamic arrays for all primitive types (X-Macro)
 │   └── ilcArray.h
 ├── ilcFile/               File I/O — read, write, copy, move, delete
@@ -27,10 +26,38 @@ libs/
 │   └── ilcTerminalInput.h
 ├── ilcToml/               TOML parser
 │   └── ilcToml.h
+├── ilcStack/              Stack LIFO with fixed capacity (X-Macro)
+│   └── ilcStack.h
+├── ilcQueue/              Circular queue with fixed capacity (X-Macro)
+│   └── ilcQueue.h
 ├── ilcList/               Singly linked list for custom structs (X-Macro)
 │   └── ilcList.h
-└── ilcTest/               Test macro (ILC_TEST_RUN)
+└── ilcTest/               Test macros (test, runTest, assertEq...)
     └── ilcTest.h
+```
+
+---
+
+## Installation
+
+```sh
+sudo ./install.sh
+```
+
+Copies every header to `/usr/local/include/ilcLibs/`, so a consumer just
+includes the namespaced path — no `-I` flags needed:
+
+```c
+#include <ilcLibs/ilcTypes.h>
+#include <ilcLibs/ilcArray.h>
+#include <ilcLibs/ilcList.h>
+#include <ilcLibs/ilcTest.h>
+```
+
+Without installing, point the compiler at the lib folder instead:
+
+```sh
+gcc -Ilibs/ilcTypes -Ilibs/ilcList my_program.c
 ```
 
 ---
@@ -64,6 +91,11 @@ Usage by the consumer:
 #include "ilcArray.h"
 ```
 
+**Exception:** `ilcTypes.h`, `ilcTest.h` and the X-Macro containers
+(`ilcStack.h`, `ilcQueue.h`, `ilcList.h`) have no guard. They only declare
+types and `static inline` functions, so they are included as-is and are safe
+to use from several translation units.
+
 ### 2. Central type dependency (`ilcTypes.h`)
 
 All libraries depend on `ilcTypes.h` for portable aliases (`u8`, `i32`, `f64`, `vec2i`, `vec3f`, etc.). This is the **base** of the ecosystem.
@@ -90,6 +122,7 @@ Pattern: `#define X(...)` → expand macro → `#undef X`
 | Functions | `camelCase` | `fileOpen`, `dirCreate`, `strAppend` |
 | Arrays (generated) | `{type}Arr{Action}` | `u8ArrPush`, `i32ArrSort` |
 | File IO (generated) | `{type}File{Action}` | `u8FileRead`, `i32FileWrite` |
+| Containers (generated) | `{type}{Stack,Queue,List}{Action}` | `i32PushStack`, `i32Enqueue`, `i32AppendList` |
 | Macros/constants | `UPPER_SNAKE_CASE` | `SHOW_HIDDEN`, `DONT_SHOW_HIDDEN` |
 
 ### 5. `ilc` prefix in filenames only
